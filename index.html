@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gênio das Previsões | Red Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #0a0a0a; color: #ffffff; }
+        .red-gradient { background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%); }
+        .glass-card { background: #161616; border: 1px solid #262626; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e11d48; border-radius: 10px; }
+        .active-league { border-color: #e11d48 !important; background: rgba(225, 29, 72, 0.1); color: #e11d48; }
+        .card-hover:hover { border-color: #e11d48; background: #1f1f1f; transform: translateX(5px); }
+        .pulse-red { animation: shadow-pulse 2s infinite; }
+        @keyframes shadow-pulse {
+            0% { box-shadow: 0 0 0 0px rgba(225, 29, 72, 0.4); }
+            100% { box-shadow: 0 0 0 15px rgba(225, 29, 72, 0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-10">
+
+    <div class="container mx-auto px-4 max-w-6xl">
+        <nav class="flex flex-col md:flex-row justify-between items-center py-8 mb-8 border-b border-white/10 gap-6">
+            <div class="flex items-center gap-3">
+                <div class="red-gradient p-2 rounded-lg text-2xl shadow-lg">🧞‍♂️</div>
+                <div>
+                    <h1 class="text-2xl font-black tracking-tighter uppercase text-white leading-none italic">Gênio das <span class="text-rose-600">Previsões</span></h1>
+                    <p class="text-[10px] text-zinc-500 font-bold tracking-[0.2em]">SISTEMA DE ANÁLISE PRO</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3 bg-zinc-900 p-2 rounded-xl border border-zinc-800">
+                <input type="password" id="apiKey" value="SUA_CHAVE_AQUI" class="bg-transparent text-xs px-4 py-2 outline-none w-48 md:w-64 text-rose-500" placeholder="Chave API-Football">
+                <button onclick="loadFixtures()" class="red-gradient text-white text-[10px] font-black px-6 py-2.5 rounded-lg hover:brightness-110 transition-all uppercase tracking-widest">Sincronizar</button>
+            </div>
+        </nav>
+
+        <div class="flex gap-2 mb-8 overflow-x-auto pb-4 custom-scrollbar">
+            <button onclick="filterLeague(null, this)" class="league-btn active-league whitespace-nowrap px-6 py-2 rounded-lg border border-zinc-800 bg-zinc-900 text-[10px] font-black uppercase tracking-widest transition-all">Todos</button>
+            <button onclick="filterLeague(13, this)" class="league-btn whitespace-nowrap px-6 py-2 rounded-lg border border-zinc-800 bg-zinc-900 text-[10px] font-black uppercase tracking-widest">Série A</button>
+            <button onclick="filterLeague(39, this)" class="league-btn whitespace-nowrap px-6 py-2 rounded-lg border border-zinc-800 bg-zinc-900 text-[10px] font-black uppercase tracking-widest">Premier League</button>
+            <button onclick="filterLeague(140, this)" class="league-btn whitespace-nowrap px-6 py-2 rounded-lg border border-zinc-800 bg-zinc-900 text-[10px] font-black uppercase tracking-widest">La Liga</button>
+            <button onclick="filterLeague(2, this)" class="league-btn whitespace-nowrap px-6 py-2 rounded-lg border border-zinc-800 bg-zinc-900 text-[10px] font-black uppercase tracking-widest">Champions</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <div class="lg:col-span-4 space-y-4">
+                <h3 class="text-[10px] font-black text-zinc-500 uppercase tracking-[0.3em] px-2 border-l-2 border-rose-600 ml-2">Eventos Disponíveis</h3>
+                <div id="fixturesList" class="space-y-2 max-h-[65vh] overflow-y-auto pr-2 custom-scrollbar">
+                    <div class="p-6 text-center glass-card rounded-xl border-dashed border-zinc-800">
+                        <p class="text-[10px] text-zinc-500 uppercase font-bold">Aguardando Conexão...</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-8">
+                <div id="placeholder" class="glass-card rounded-3xl p-20 text-center relative overflow-hidden">
+                    <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10"></div>
+                    <span class="text-6xl mb-6 block drop-shadow-2xl">🔮</span>
+                    <h3 class="text-xl font-bold text-white mb-2 uppercase tracking-tighter">O Oráculo Vermelho</h3>
+                    <p class="text-zinc-500 max-w-xs mx-auto text-xs font-medium">Selecione uma partida para que o Gênio processe as probabilidades em tempo real.</p>
+                </div>
+
+                <div id="loader" class="hidden text-center py-24">
+                    <div class="inline-block w-10 h-10 border-2 border-rose-600 border-t-transparent rounded-full animate-spin"></div>
+                    <p class="mt-6 text-[10px] font-black text-rose-600 tracking-[0.5em] uppercase">Calculando...</p>
+                </div>
+
+                <div id="predictionContent" class="hidden animate-in fade-in slide-in-from-bottom-5 duration-500">
+                    <div class="glass-card rounded-3xl p-8 relative border-r-4 border-rose-600">
+                        
+                        <div class="flex justify-between items-center mb-12">
+                            <div class="text-center flex-1">
+                                <img id="homeLogo" class="w-20 h-20 mx-auto mb-4 grayscale hover:grayscale-0 transition-all duration-500">
+                                <h2 id="homeName" class="font-black text-lg uppercase tracking-tight text-white"></h2>
+                            </div>
+                            <div class="px-4 text-center">
+                                <span class="text-4xl font-black text-zinc-800 italic">VS</span>
+                            </div>
+                            <div class="text-center flex-1">
+                                <img id="awayLogo" class="w-20 h-20 mx-auto mb-4 grayscale hover:grayscale-0 transition-all duration-500">
+                                <h2 id="awayName" class="font-black text-lg uppercase tracking-tight text-white"></h2>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-2xl mb-8 flex flex-col md:flex-row justify-between items-center gap-4 shadow-[0_10px_30px_rgba(225,29,72,0.2)]">
+                            <div>
+                                <h4 class="text-[10px] font-black text-rose-600 uppercase tracking-widest mb-1">DICA DO GÊNIO</h4>
+                                <p id="advice" class="text-xl font-black text-zinc-950 italic uppercase"></p>
+                            </div>
+                            <button onclick="copyToClipboard()" class="bg-zinc-950 hover:bg-zinc-800 text-white text-[10px] font-bold px-8 py-4 rounded-xl flex items-center gap-2 transition-all active:scale-95">
+                                📋 COPIAR
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-4 mb-10">
+                            <div class="text-center p-4 rounded-2xl bg-zinc-900 border border-zinc-800">
+                                <p id="pHome" class="text-2xl font-black text-rose-600"></p>
+                                <p class="text-[8px] text-zinc-500 font-black uppercase mt-1 tracking-widest">Casa</p>
+                            </div>
+                            <div class="text-center p-4 rounded-2xl bg-zinc-900 border border-zinc-800">
+                                <p id="pDraw" class="text-2xl font-black text-white"></p>
+                                <p class="text-[8px] text-zinc-500 font-black uppercase mt-1 tracking-widest">Empate</p>
+                            </div>
+                            <div class="text-center p-4 rounded-2xl bg-zinc-900 border border-zinc-800">
+                                <p id="pAway" class="text-2xl font-black text-zinc-400"></p>
+                                <p class="text-[8px] text-zinc-500 font-black uppercase mt-1 tracking-widest">Fora</p>
+                            </div>
+                        </div>
+
+                        <div id="statsSection" class="space-y-6 pt-6 border-t border-zinc-800"></div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allFixtures = [];
+        const API_BASE = "https://v3.football.api-sports.io";
+
+        async function fetchAPI(endpoint) {
+            const key = document.getElementById('apiKey').value;
+            if(!key || key === 'SUA_CHAVE_AQUI') { 
+                alert("Erro: Insira sua chave API-Football!"); 
+                return null; 
+            }
+            const response = await fetch(`${API_BASE}/${endpoint}`, {
+                "headers": { "x-rapidapi-host": "v3.football.api-sports.io", "x-rapidapi-key": key }
+            });
+            return await response.json();
+        }
+
+        async function loadFixtures() {
+            const list = document.getElementById('fixturesList');
+            list.innerHTML = '<div class="p-10 text-center text-[10px] font-black text-rose-600 animate-pulse uppercase tracking-[0.2em]">Sintonizando Sinais...</div>';
+            
+            const data = await fetchAPI(`fixtures?date=${new Date().toISOString().slice(0, 10)}&next=50`);
+            if(data && data.response) {
+                allFixtures = data.response;
+                renderList(allFixtures);
+            }
+        }
+
+        function renderList(fixtures) {
+            const list = document.getElementById('fixturesList');
+            list.innerHTML = '';
+            fixtures.forEach(f => {
+                const card = document.createElement('div');
+                card.className = "glass-card p-4 rounded-xl cursor-pointer card-hover transition-all duration-300";
+                card.onclick = () => showPrediction(f.fixture.id);
+                card.innerHTML = `
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-[7px] font-black bg-zinc-800 px-2 py-0.5 rounded text-zinc-400 uppercase">${f.league.name}</span>
+                        <div class="h-1.5 w-1.5 rounded-full bg-rose-600 pulse-red"></div>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2">
+                            <img src="${f.teams.home.logo}" class="w-3.5 h-3.5 object-contain grayscale opacity-70">
+                            <span class="text-[11px] font-bold text-zinc-300 uppercase">${f.teams.home.name}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <img src="${f.teams.away.logo}" class="w-3.5 h-3.5 object-contain grayscale opacity-70">
+                            <span class="text-[11px] font-bold text-zinc-300 uppercase">${f.teams.away.name}</span>
+                        </div>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function filterLeague(id, btn) {
+            document.querySelectorAll('.league-btn').forEach(b => b.classList.remove('active-league'));
+            btn.classList.add('active-league');
+            if(!id) return renderList(allFixtures);
+            renderList(allFixtures.filter(f => f.league.id === id));
+        }
+
+        async function showPrediction(id) {
+            const content = document.getElementById('predictionContent');
+            const placeholder = document.getElementById('placeholder');
+            const loader = document.getElementById('loader');
+
+            placeholder.classList.add('hidden');
+            content.classList.add('hidden');
+            loader.classList.remove('hidden');
+
+            const data = await fetchAPI(`predictions?fixture=${id}`);
+            const res = data.response[0];
+
+            document.getElementById('homeName').innerText = res.teams.home.name;
+            document.getElementById('awayName').innerText = res.teams.away.name;
+            document.getElementById('homeLogo').src = res.teams.home.logo;
+            document.getElementById('awayLogo').src = res.teams.away.logo;
+            document.getElementById('pHome').innerText = res.predictions.percent.home;
+            document.getElementById('pDraw').innerText = res.predictions.percent.draw;
+            document.getElementById('pAway').innerText = res.predictions.percent.away;
+            document.getElementById('advice').innerText = res.predictions.advice;
+
+            const comp = res.comparison;
+            document.getElementById('statsSection').innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <div class="flex justify-between text-[8px] font-black uppercase mb-2 text-zinc-500"><span>Ataque</span></div>
+                        <div class="h-1 bg-zinc-800 rounded-full flex overflow-hidden">
+                            <div class="bg-rose-600" style="width: ${comp.att.home}"></div>
